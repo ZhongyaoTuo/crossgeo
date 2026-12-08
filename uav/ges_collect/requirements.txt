@@ -1,0 +1,3 @@
+# Planning/status/archive use the standard library (+ system ffprobe for archive).
+# Only browser inspection/actions require Playwright. Use an installed Chromium browser.
+playwright>=1.49,<2

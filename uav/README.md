@@ -4,6 +4,15 @@ This folder contains scripts for rendering UAV (drone) imagery in Google Earth S
 
 ## Tutorial
 
+### Optional: agent-assisted collection
+
+To collect the existing ESP trajectories with a browser agent, use the
+[collection toolkit](ges_collect/README.md) and
+[CrossGeo collection skill](../skills/crossgeo-ges-collect/SKILL.md).
+They provide browser connection, task planning, submission journals, recovery, and
+MP4/camera JSON archiving. The agent adapts actions to the live Earth Studio UI;
+Google login is manual. The original trajectory files are preserved.
+
 ### Step 1: Render in Google Earth Studio
 
 1. Open [Google Earth Studio](https://earth.google.com/studio/) and create a new project.

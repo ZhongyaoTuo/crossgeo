@@ -35,6 +35,13 @@ It contains two parts:
 > The same pipeline is **scalable to unlimited scenes**: given any GPS coordinate, it automatically downloads satellite imagery, renders UAV views, retrieves ground panoramas, recovers poses, computes depth, and forms tri-view pairs. You can use it to build your own dataset of any size.
 ## Overview
 
+**Agent-assisted UAV collection:** the optional
+[Google Earth Studio toolkit](uav/ges_collect/README.md) and
+[agent skill](skills/crossgeo-ges-collect/SKILL.md) help collect the existing ESP
+trajectories, track submissions, recover interruptions, and archive videos with
+camera metadata. Browser actions are adapted by the agent to the live UI; this is
+not an unattended cloud renderer.
+
 CrossGeo contains **277,812 images** (46,302 samples × 6 views) with full 6-DoF poses and dense metric depth across three modalities:
 
 | Modality | Source | Collection |
