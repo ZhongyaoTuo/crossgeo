@@ -11,6 +11,8 @@ dist/
 # Environment / secrets
 .env
 .env.*
+.local/
+.venv/
 *.key
 *.pem
 

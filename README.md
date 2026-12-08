@@ -32,8 +32,13 @@ It contains two parts:
 1. **[`dataset/`](dataset/)** — Metadata for all 85 paper scenes: UAV flight trajectories (`.esp`), SfM reconstructions (`.xml`), and ground pano IDs. Use these parameters to collect raw imagery from Google Earth/Maps/Street View.
 2. **Pipeline code** (`satellite/`, `uav/`, `ground/`, `utils/`) — Scripts that take the collected raw data and produce posed RGB + dense metric depth, then form tri-view pairs.
 
-> The same pipeline is **scalable to unlimited scenes**: given any GPS coordinate, it automatically downloads satellite imagery, renders UAV views, retrieves ground panoramas, recovers poses, computes depth, and forms tri-view pairs. You can use it to build your own dataset of any size.
+> Extend CrossGeo to additional scenes with scene configurations and flight trajectories. Collect UAV renders in Google Earth Studio, then use the processing scripts to recover poses, compute depth, and form tri-view pairs. The [collection agent workflow](#collect-uav-trajectories-with-an-agent) helps manage the browser collection step.
+
 ## Overview
+
+**Agent-assisted UAV collection:** [start here](#collect-uav-trajectories-with-an-agent)
+to collect existing ESP trajectories, track submissions, resume interrupted work,
+and archive videos with camera metadata.
 
 CrossGeo contains **277,812 images** (46,302 samples × 6 views) with full 6-DoF poses and dense metric depth across three modalities:
 
@@ -177,6 +182,86 @@ pip install -r requirements.txt
 pip install git+https://github.com/cvg/Hierarchical-Localization.git  # hloc
 ```
 
+### Collect UAV trajectories with an agent
+
+The [collection skill](skills/crossgeo-ges-collect/SKILL.md) guides a coding agent
+through the existing CrossGeo ESP trajectories. The included toolkit provides task
+plans, browser connections, submission journals, recovery, and download archiving.
+The agent inspects the live Earth Studio page and writes the browser actions for
+each stage; you sign in to Google and handle any browser permission prompts.
+
+**Requirements:** Python **3.10+** for this optional toolkit, an installed Chrome,
+Edge, Brave, or Chromium browser, a Google account with Earth Studio access, and
+an agent that can read repository files and execute Python commands. Install
+FFmpeg with `ffprobe` on PATH for download validation. Run the following commands
+from the repository root on the computer with the browser.
+
+**1. Install the browser dependency and plan one trajectory.**
+
+```sh
+python -m pip install -r uav/ges_collect/requirements.txt
+python -m uav.ges_collect plan --scene 0005 --trajectory 0005_45_60 --work outputs/ges-demo
+python -m uav.ges_collect status --work outputs/ges-demo
+```
+
+This reads `dataset/scenes/0005/uav/esp/0005_45_60.esp` and preserves its camera path
+and render settings. Omit `--trajectory` to include all five routes in that scene.
+Use the same work directory to resume; create a plan only once.
+
+**2. Open a dedicated browser and sign in.**
+
+```sh
+python -m uav.ges_collect launch --profile .local/ges-browser --port 9222
+python -m uav.ges_collect tabs --endpoint http://127.0.0.1:9222
+```
+
+Sign in to Earth Studio in the opened window. The `tabs` command lists the target
+IDs the agent uses to select the exact page. If the browser is not found, pass
+`--executable` with its full path. These commands also work in Windows PowerShell.
+
+**3. Give your agent this request.**
+
+```text
+Read skills/crossgeo-ges-collect/SKILL.md in this CrossGeo checkout and use
+uav.ges_collect to collect trajectory 0005_45_60 from scene 0005.
+Use the existing plan in outputs/ges-demo and the browser at http://127.0.0.1:9222.
+Verify the signed-in account and the selected Earth Studio tab.
+Preserve the original ESP settings. Record save/submission evidence, resume from
+the journal, and archive the completed MP4 with its Global camera tracking JSON.
+Stop and report the checkpoint if a quota or unresolved submission blocks progress.
+```
+
+Reading the skill directly works without installing it into the agent's global
+configuration. The agent follows the [action contract](uav/ges_collect/actions.md)
+to import/save, submit, verify delivery, and download. To resume later, give it the
+same work directory and ask it to inspect the journal before continuing.
+
+**4. Check progress and process the downloads.**
+
+```sh
+python -m uav.ges_collect status --work outputs/ges-demo
+```
+
+Progress is recorded separately as `planned`, `saved`, `submitted`, `delivered`,
+and `archived`. If you downloaded the files yourself, have the agent verify their
+project identity and record delivery, then replace the example paths below:
+
+```sh
+python -m uav.ges_collect archive --work outputs/ges-demo --task 0005_45_60 --video /path/to/render.mp4 --tracking /path/to/camera.json
+python -m uav.ges_collect preprocess --work outputs/ges-demo --task 0005_45_60
+```
+
+Preprocessing needs the image/geometry dependencies and `hloc` from
+[Installation](#installation). It writes extracted frames and a COLMAP camera
+model under `outputs/ges-demo/archive/0005_45_60/data/0005_45_60/`; continue with
+the [UAV depth pipeline](uav/README.md#step-4-recover-dense-depth-via-colmap-mvs).
+The original downloads and tracking JSON remain in the trajectory's archive.
+
+See the [full toolkit guide](uav/ges_collect/README.md) for connection options,
+recovery commands and validation details. Automated tests cover local browser
+transport, journals, media archiving and preprocessing; live Google Earth Studio
+cloud rendering still requires an end-to-end smoke test.
+
 ### Reproduce a paper scene
 
 Use the released metadata in `dataset/` to collect raw data, then process it:
@@ -220,6 +305,7 @@ python pipeline.py --split --scenes_dir data/scenes
 
 - **[satellite/README.md](satellite/README.md)** — Download satellite tiles & recover poses
 - **[uav/README.md](uav/README.md)** — Render UAV imagery in Google Earth Studio & recover depth
+- **[uav/ges_collect/README.md](uav/ges_collect/README.md)** — Agent-assisted ESP collection, browser setup, recovery & archiving
 - **[ground/README.md](ground/README.md)** — Download Street View panoramas & refine depth
 - **[utils/README.md](utils/README.md)** — Tri-view pairing, coordinate conversion, visualization
 - **[dataset/README.md](dataset/README.md)** — All 85 scenes' metadata (ESP trajectories, pano IDs, SfM XML) and how to use them
