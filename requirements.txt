@@ -22,9 +22,6 @@ h5py>=3.9.0
 tifffile>=2023.7.10
 pyproj>=3.6.0
 
-# --- Google Street View depth download ---
-streetlevel>=1.0.0
-
 # --- COLMAP / SfM ---
 pycolmap>=0.5.0
 # hloc feature localization (feature extraction, matching, triangulation)
